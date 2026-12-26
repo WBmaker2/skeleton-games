@@ -186,7 +186,12 @@ function adminPanelHTML(): string {
 }
 
 function openAdminPanel(onChanged: () => void): void {
-  const closePanel = openModal({ title: '기록 관리', bodyHTML: `<div id="adminpanel">${adminPanelHTML()}</div>` });
+  const closePanel = openModal({
+    title: '기록 관리',
+    bodyHTML:
+      `<p><button type="button" id="pin-change" class="btn-small">핀 번호 바꾸기</button></p>` +
+      `<div id="adminpanel">${adminPanelHTML()}</div>`
+  });
   const panel = document.querySelector('#adminpanel');
   if (!panel) return;
   panel.addEventListener('click', (e) => {
@@ -215,6 +220,13 @@ function openAdminPanel(onChanged: () => void): void {
     if (host) host.innerHTML = adminPanelHTML();
     onChanged();
   });
+  document.querySelector('#pin-change')?.addEventListener('click', () => {
+    closePanel();
+    openNewPinModal((closePin) => {
+      closePin();
+      openAdminPanel(onChanged);
+    });
+  });
   const head = document.querySelector('#modal-title');
   if (head) {
     const out = document.createElement('button');
@@ -225,17 +237,6 @@ function openAdminPanel(onChanged: () => void): void {
       lock();
       closePanel();
     });
-    const change = document.createElement('button');
-    change.type = 'button';
-    change.className = 'btn-small';
-    change.textContent = '핀 번호 바꾸기';
-    change.addEventListener('click', () => {
-      closePanel();
-      openNewPinModal((closePin) => {
-        closePin();
-        openAdminPanel(onChanged);
-      });
-    });
-    head.after(change, out);
+    head.after(out);
   }
 }
