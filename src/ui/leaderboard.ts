@@ -2,7 +2,7 @@ import './leaderboard.css';
 import { removeScore, topScores, updateScore } from '../game/storage';
 import { RULES } from './help';
 import { esc, openModal } from './modal';
-import { isUnlocked, lock, unlock } from './admin';
+import { hasPin, isUnlocked, isValidPin, lock, PIN_MAX, PIN_MIN, setPin, unlock } from './admin';
 import type { PlayableId } from './app';
 
 export const BOARD_IDS: PlayableId[] = [
@@ -79,36 +79,90 @@ export function wireAdminDot(root: ParentNode, onChanged: () => void): void {
       openAdminPanel(onChanged);
       return;
     }
-    openPinModal((closePin) => {
+    const openPanel = (closePin: () => void): void => {
       closePin();
       openAdminPanel(onChanged);
-    });
+    };
+    if (hasPin()) openPinModal(openPanel);
+    else openNewPinModal(openPanel);
+  });
+}
+
+function pinInputHTML(id: string, label: string): string {
+  return (
+    `<p><label for="${id}">${label}</label></p>` +
+    `<p><input id="${id}" name="${id}" type="password" inputmode="numeric" autocomplete="off" maxlength="${PIN_MAX}" aria-describedby="pin-err"></p>`
+  );
+}
+
+// check는 통과하면 null, 아니면 안내 문구를 돌려준다. 확인 중에는 중복 제출을 막는다.
+function openPinForm(
+  title: string,
+  fieldsHTML: string,
+  buttonLabel: string,
+  check: (value: (id: string) => string) => Promise<string | null>,
+  onSuccess: (closePin: () => void) => void
+): void {
+  const closePin = openModal({
+    title,
+    bodyHTML:
+      `<form id="pinform">${fieldsHTML}` +
+      `<p><button type="submit" class="btn-small">${buttonLabel}</button></p>` +
+      `<p id="pin-err" class="form-err" role="alert"></p></form>`
+  });
+  const form = document.querySelector('#pinform') as HTMLFormElement | null;
+  if (!form) return;
+  const button = form.querySelector('button') as HTMLButtonElement;
+  const value = (id: string): string =>
+    (form.querySelector(`#${id}`) as HTMLInputElement | null)?.value.trim() ?? '';
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (button.disabled) return;
+    button.disabled = true;
+    const message = await check(value);
+    button.disabled = false;
+    if (!form.isConnected) {
+      // 확인하는 동안 창을 닫았으면 열지 않고 다시 잠근다.
+      if (message === null) lock();
+      return;
+    }
+    if (message === null) {
+      onSuccess(closePin);
+      return;
+    }
+    const err = form.querySelector('#pin-err');
+    if (err) err.textContent = message;
+    const input = form.querySelector('input');
+    input?.focus();
+    input?.select();
   });
 }
 
 function openPinModal(onSuccess: (closePin: () => void) => void): void {
-  let closePin = (): void => {};
-  const submit = (e: Event): void => {
-    e.preventDefault();
-    const input = document.querySelector('#pin') as HTMLInputElement | null;
-    const err = document.querySelector('#pin-err');
-    if (input && unlock(input.value.trim())) {
-      onSuccess(closePin);
-      return;
-    }
-    if (err) err.textContent = '핀 번호가 틀렸어요. 다시 입력하세요.';
-    input?.focus();
-    input?.select();
-  };
-  closePin = openModal({
-    title: '관리자 모드',
-    bodyHTML:
-      `<form id="pinform"><p><label for="pin">핀 번호 4자리를 입력하세요.</label></p>` +
-      `<p><input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" aria-describedby="pin-err">` +
-      ` <button type="submit" class="btn-small">열기</button></p>` +
-      `<p id="pin-err" class="form-err"></p></form>`
-  });
-  document.querySelector('#pinform')?.addEventListener('submit', submit);
+  openPinForm(
+    '관리자 모드',
+    pinInputHTML('pin', '이 기기에서 정한 핀 번호를 입력하세요.'),
+    '열기',
+    async (value) => ((await unlock(value('pin'))) ? null : '핀 번호가 틀렸어요. 다시 입력하세요.'),
+    onSuccess
+  );
+}
+
+function openNewPinModal(onSuccess: (closePin: () => void) => void): void {
+  openPinForm(
+    '관리자 핀 번호 정하기',
+    `<p>선생님이 이 기기에서 쓸 번호를 정해 주세요. 번호는 이 기기에만 암호화되어 저장됩니다.</p>` +
+      pinInputHTML('pin', `새 핀 번호 (숫자 ${PIN_MIN}~${PIN_MAX}자리)`) +
+      pinInputHTML('pin2', '한 번 더 입력하세요.'),
+    '정하기',
+    async (value) => {
+      const pin = value('pin');
+      if (!isValidPin(pin)) return `숫자 ${PIN_MIN}~${PIN_MAX}자리로 입력하세요.`;
+      if (pin !== value('pin2')) return '두 번호가 서로 달라요. 다시 입력하세요.';
+      return (await setPin(pin)) ? null : '이 브라우저에 번호를 저장하지 못했어요.';
+    },
+    onSuccess
+  );
 }
 
 function adminPanelHTML(): string {
@@ -132,7 +186,7 @@ function adminPanelHTML(): string {
 }
 
 function openAdminPanel(onChanged: () => void): void {
-  openModal({ title: '기록 관리', bodyHTML: `<div id="adminpanel">${adminPanelHTML()}</div>` });
+  const closePanel = openModal({ title: '기록 관리', bodyHTML: `<div id="adminpanel">${adminPanelHTML()}</div>` });
   const panel = document.querySelector('#adminpanel');
   if (!panel) return;
   panel.addEventListener('click', (e) => {
@@ -169,8 +223,19 @@ function openAdminPanel(onChanged: () => void): void {
     out.textContent = '잠그기';
     out.addEventListener('click', () => {
       lock();
-      (document.querySelector('.modal-close') as HTMLElement | null)?.click();
+      closePanel();
     });
-    head.after(out);
+    const change = document.createElement('button');
+    change.type = 'button';
+    change.className = 'btn-small';
+    change.textContent = '핀 번호 바꾸기';
+    change.addEventListener('click', () => {
+      closePanel();
+      openNewPinModal((closePin) => {
+        closePin();
+        openAdminPanel(onChanged);
+      });
+    });
+    head.after(change, out);
   }
 }
