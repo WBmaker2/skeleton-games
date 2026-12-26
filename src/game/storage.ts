@@ -72,20 +72,6 @@ export function saveScore(gameId: string, entry: ScoreEntry): ScoreEntry {
   return saved;
 }
 
-export function updateScore(gameId: string, index: number, entry: ScoreEntry): void {
-  const list = readList(gameId);
-  if (index < 0 || index >= list.length) return;
-  list[index] = { ...entry, date: entry.date ?? list[index].date ?? Date.now() };
-  writeList(gameId, list);
-}
-
-export function removeScore(gameId: string, index: number): void {
-  const list = readList(gameId);
-  if (index < 0 || index >= list.length) return;
-  list.splice(index, 1);
-  writeList(gameId, list);
-}
-
 export function topScores(gameId: string, limit = 5): ScoreEntry[] {
   return readList(gameId).slice(0, limit);
 }

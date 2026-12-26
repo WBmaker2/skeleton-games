@@ -1,4 +1,4 @@
-/* 리더보드·관리자 UI. 토큰은 theme.css, 모달 셸은 modal.css 재사용. */
+/* 리더보드 UI. 토큰은 theme.css, 모달 셸은 modal.css 재사용. */
 
 .board {
   list-style: none;
@@ -90,29 +90,6 @@
   color: var(--lp-ink-soft);
 }
 
-/* 히든 관리자 버튼: 보이는 점은 작게, 실제 터치 영역은 48px (WCAG 2.5.8). */
-.admin-dot {
-  padding: 14px;
-  border: none;
-  background: none;
-  cursor: pointer;
-  vertical-align: middle;
-}
-
-.admin-dot::after {
-  content: '';
-  display: block;
-  width: 18px;
-  height: 18px;
-  border: 1px solid var(--lp-line);
-  border-radius: 50%;
-}
-
-.admin-dot:focus-visible {
-  outline: var(--lp-focus-ring);
-  outline-offset: 2px;
-}
-
 /* 폼 에러: 문구로 안내 (색만으로 전달 금지, WCAG 3.3.1). */
 .form-err {
   min-height: 1.5em;
@@ -121,7 +98,6 @@
   font-weight: 600;
 }
 
-#pinform input,
 #regform input {
   min-height: var(--lp-target-min);
   padding: 0 var(--lp-space-3);
@@ -133,68 +109,4 @@
   border-radius: 12px;
   box-sizing: border-box;
   max-width: 100%;
-}
-
-/* 관리자 패널 */
-.admin-game {
-  margin-bottom: var(--lp-space-4);
-}
-
-.admin-game h3 {
-  margin: 0 0 var(--lp-space-2);
-  font-size: var(--lp-text-body);
-}
-
-.admin-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--lp-space-2);
-}
-
-.admin-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--lp-space-2);
-  align-items: center;
-}
-
-.admin-row input:not([type]) {
-  flex: 2 1 120px;
-}
-
-.admin-row input[type='number'] {
-  flex: 1 1 80px;
-}
-
-.admin-row input {
-  min-height: 44px;
-  padding: 0 var(--lp-space-2);
-  font-family: var(--lp-font-body);
-  font-size: var(--lp-text-body);
-  color: var(--lp-ink);
-  background: #ffffff;
-  border: 2px solid var(--lp-line);
-  border-radius: 10px;
-  box-sizing: border-box;
-}
-
-.admin-row button {
-  min-height: 44px;
-  padding: 0 var(--lp-space-3);
-  font-family: var(--lp-font-body);
-  font-size: var(--lp-text-badge);
-  font-weight: 600;
-  color: var(--lp-ink);
-  background: var(--lp-leaf-tint);
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-}
-
-.admin-row button[data-armed='1'] {
-  color: #ffffff;
-  background: #b3261e;
 }
